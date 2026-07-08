@@ -145,8 +145,46 @@ if %RC% GTR 7 (
 )
 
 :: ============================================
+:: Delete User Backup Folder
+:: ============================================
+
+echo.
+echo Removing User Backup Folder...
+
+:: Safety Check #1
+if /I "%USER_FOLDER%"=="%BACKUP_ROOT%" (
+    echo SAFETY CHECK FAILED - Cannot delete root backup folder
+) else (
+    :: Safety Check #2
+    echo %USER_FOLDER% | find /I "%BACKUP_ROOT%" >nul
+    
+    if errorlevel 1 (
+        echo SAFETY CHECK FAILED - Path outside backup root
+    ) else (
+        :: Safety Check #3
+        if not exist "%USER_FOLDER%" (
+            echo Folder not found - Already deleted or moved
+        ) else (
+            echo Deleting: %USER_FOLDER%
+            rmdir /S /Q "%USER_FOLDER%"
+            if !errorlevel! equ 0 (
+                echo Backup folder deleted successfully.
+            ) else (
+                echo Warning: Could not delete folder. Manual deletion may be required.
+            )
+        )
+    )
+)
+
+:: ============================================
 :: Complete
 :: ============================================
+
+echo.
+echo ==================================================
+echo Restore Completed Successfully
+echo ==================================================
+echo.
 
 color 0A
 
@@ -156,10 +194,6 @@ powershell -NoProfile -Command ^
 start "" "%TARGET_DIR%"
 
 echo.
-echo ==================================================
-echo Restore Completed Successfully
-echo ==================================================
-echo.
 echo Source :
 echo %SOURCE_DIR%
 echo.
@@ -168,43 +202,3 @@ echo %TARGET_DIR%
 echo.
 pause
 exit /b 0
-
-:: ============================================
-:: Delete User Backup Folder
-:: ============================================
-
-echo.
-echo Removing User Backup Folder...
-
-:: Safety Check #1
-if /I "%USER_FOLDER%"=="%BACKUP_ROOT%" (
-    echo SAFETY CHECK FAILED
-    goto COMPLETE
-)
-
-:: Safety Check #2
-echo %USER_FOLDER% | find /I "%BACKUP_ROOT%" >nul
-
-if errorlevel 1 (
-    echo SAFETY CHECK FAILED
-    goto COMPLETE
-)
-
-:: Safety Check #3
-if not exist "%USER_FOLDER%" (
-    echo Folder not found.
-    goto COMPLETE
-)
-
-rmdir /S /Q "%USER_FOLDER%"
-
-if exist "%USER_FOLDER%" (
-    echo Failed to delete:
-    echo %USER_FOLDER%
-) else (
-    echo Deleted:
-    echo %USER_FOLDER%
-    echo Deleted Folder : %USER_FOLDER% >> "%LOGFILE%"
-)
-
-:COMPLETE
